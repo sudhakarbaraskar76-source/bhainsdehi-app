@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>भैंसदेही प्रीमियम ऐप - लाइव फायरबेस</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --container-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        /* 🌙 DARK THEME STYLES */
+        body.dark-mode-active {
+            --bg-color: #0f172a;
+            --container-bg: #1e293b;
+            --card-bg: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #475569;
+        }
+
+        body { background-color: var(--bg-color); font-family: sans-serif; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow-x: hidden; transition: background 0.3s; }
+        .app-container { max-width: 450px; width: 100%; background: var(--container-bg); height: 92vh; border-radius: 30px; box-shadow: 0px 20px 40px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; position: relative; transition: background 0.3s; }
+        
+        /* SPLASH SCREEN */
+        #splashScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #1e3a8a 0%, #0d6efd 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
+        .splash-logo-box { width: 130px; height: 130px; border-radius: 50%; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 15px 35px rgba(0,0,0,0.3); margin-bottom: 25px; border: 4px solid #f59e0b; }
+        .splash-title { color: white; font-size: 2.3rem; font-weight: 800; text-shadow: 0 2px 5px rgba(0,0,0,0.3); margin-bottom: 20px; }
+        .spinner-custom { width: 40px; height: 40px; border: 4px solid rgba(255, 255, 255, 0.2); border-top-color: white; border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* LOGIN & PORTALS */
+        .login-card { max-width: 400px; width: 90%; background: var(--card-bg); padding: 25px 24px; border-radius: 20px; box-shadow: 0px 10px 25px rgba(0,0,0,0.05); margin: auto; max-height: 85vh; overflow-y: auto; color: var(--text-main); }
+        .login-main-title { font-size: 1.8rem; font-weight: 700; color: var(--text-main); margin-bottom: 20px; text-align: center; }
+        .toggle-container { display: flex; border: 2px solid #0d6efd; border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+        .toggle-tab { flex: 1; padding: 10px; text-align: center; font-weight: bold; font-size: 0.95rem; cursor: pointer; color: #0d6efd; }
+        .toggle-tab.active { background-color: #0d6efd !important; color: white !important; }
+        .btn-login { background-color: #0d6efd; color: white; padding: 12px; border-radius: 10px; font-weight: bold; width: 100%; border: none; }
+        .btn-google { background-color: white; color: #444; border: 1px solid #dadce0; padding: 10px; border-radius: 10px; font-weight: bold; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; }
+        .btn-test-signup { background-color: #e2e8f0; color: #1e293b; border: 1px dashed #94a3b8; padding: 10px; border-radius: 10px; font-weight: bold; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px; }
+        
+        /* DASHBOARD & TOP BAR */
+        .top-bar { background: #0d6efd; color: white; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; width: 100%; position: relative; }
+        .top-bar h5 { margin: 0; font-weight: 700; font-size: 1.15rem; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .top-bar-right-controls { display: flex; align-items: center; gap: 18px; }
+        .top-bar i { font-size: 1.25rem; cursor: pointer; }
+        .notif-badge { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background-color: #dc3545; border-radius: 50%; border: 1px solid #0d6efd; }
+
+        /* COUNTER BUTTON */
+        .topbar-counter-icon-btn { width: 32px; height: 32px; background: #000000; border: 2px solid #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.1s; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        .topbar-counter-icon-btn::after { content: ''; width: 10px; height: 10px; background-color: #dc3545; border-radius: 50%; display: block; position: absolute; bottom: 4px; }
+
+        .side-drawer { position: absolute; top: 0; left: -280px; width: 280px; height: 100%; background: var(--card-bg); color: var(--text-main); z-index: 100; transition: left 0.3s ease; box-shadow: 5px 0 25px rgba(0,0,0,0.15); display: none; flex-direction: column; }
+        .side-drawer.open { left: 0; display: flex; }
+        .drawer-header { background: #0d6efd; color: white; padding: 25px 20px; }
+        .drawer-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 90; display: none; }
+        .drawer-overlay.show { display: block; }
+        
+        .main-content { flex: 1; padding: 15px; overflow-y: auto; width: 100%; color: var(--text-main); }
+        .page-section { display: none; }
+        .page-section.active-page { display: block; }
+        
+        .custom-card { background: var(--card-bg); padding: 16px; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); border: 1px solid var(--border-color); display: flex; cursor: pointer; color: var(--text-main); margin-bottom: 12px; }
+        .icon-box { width: 44px; height: 44px; border-radius: 12px; background: #e0f2fe; color: #0d6efd; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+
+        /* 📋 NAMDAN DETAILS TABLE STYLE */
+        .table-responsive-wrapper { overflow-x: auto; margin-top: 10px; border-radius: 8px; border: 1px solid var(--border-color); height: 62vh; }
+        .namdan-table { width: 100%; border-collapse: collapse; background: var(--card-bg); }
+        .namdan-table th, .namdan-table td { padding: 10px; border: 1px solid var(--border-color); text-align: left; font-size: 0.85rem; white-space: nowrap; }
+        .namdan-table th { background: #3498db; color: white; position: sticky; top: 0; z-index: 10; }
+        .namdan-table tr:hover { background-color: rgba(0,0,0,0.02); }
+<div class="custom-card" onclick="badloTab('satlokSewa')">
+    <div class="card-left d-flex align-items-center">
+        <div class="icon-box" style="background: #f0fdf4; color: #16a34a;">
+            <i class="fa-solid fa-calendar-check"></i>
+        </div>
+        <div class="ms-3">
+            <h6 class="fw-bold m-0 fs-6">Satlok Ashram Sewa</h6>
+        </div>
+    </div>
+    <i class="fa-solid fa-chevron-right ms-auto"></i>
+</div>
+        /* COUNTER PAGE */
+        .counter-ctrl-row { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 5px; margin-bottom: 15px; }
+        .score-box { background: #000000; color: #ffffff; font-size: 2.5rem; font-weight: bold; width: 160px; text-align: center; padding: 6px 0; border-radius: 14px; border: 3px solid #94a3b8; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .circle-icon-btn { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: var(--text-main); background: var(--card-bg); border: 1px solid var(--border-color); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .god-poster-frame { width: 100%; height: 46vh; max-height: 380px; border-radius: 20px; border: 2px solid var(--border-color); overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; background: #f1f5f9; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .god-poster-frame img { width: 100%; height: 100%; object-fit: contain; }
+        .btn-screenshot-counter { background: #000000; color: #ffffff; border-radius: 14px; font-weight: bold; font-size: 1.3rem; width: 65%; padding: 14px; border: 3px solid #475569; }
+
+        /* PROFILE CARD STYLE */
+        .details-card { background: var(--card-bg); padding: 18px; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 15px; text-align: left; color: var(--text-main); }
+        .details-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--border-color); }
+        .details-row:last-child { border-bottom: none; }
+        .details-label { color: var(--text-muted); font-weight: 600; font-size: 0.9rem; }
+        .details-value { color: var(--text-main); font-weight: 700; font-size: 0.95rem; }
+
+        .setting-card { background: var(--card-bg); padding: 14px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border: 1px solid var(--border-color); cursor: pointer; color: var(--text-main); }
+        .notif-card { background: var(--card-bg); padding: 14px; border-radius: 14px; border: 1px solid var(--border-color); margin-bottom: 12px; }
+        .bottom-bar { background: var(--card-bg); display: flex; border-top: 1px solid var(--border-color); padding: 8px 0; width: 100%; }
+        .nav-dibba { flex: 1; text-align: center; color: #94a3b8; cursor: pointer; font-size: 0.8rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .nav-dibba.active-tab { color: #0d6efd; }
+
+        /* 🖼️ IMAGE PREVIEW STYLE */
+        .form-img-preview { width: 100%; max-height: 180px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px; background: #f8fafc; display: none; }
+        .view-card-img { width: 100%; max-height: 200px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 10px; background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <div id="splashScreen">
+        <div class="splash-logo-box"><i class="fa-solid fa-address-book text-primary" style="font-size: 3.5rem; margin-top: 24px;"></i></div>
+        <div class="splash-title">भैंसदेही तहसील</div>
+        <div class="spinner-custom"></div>
+    </div>
+
+    <div class="app-container">
+        <div id="menuOverlay" class="drawer-overlay" onclick="toggleMenu(false)"></div>
+        
+        <div id="sideMenu" class="side-drawer">
+            <div class="drawer-header">
+                <i class="fa-solid fa-xmark" style="float:right; cursor:pointer;" onclick="toggleMenu(false)"></i>
+                <i class="fa-solid fa-circle-user mb-2" style="font-size: 2.5rem; color: white;"></i>
+                <h6 id="drawerUserName" class="fw-bold m-0">लोड हो रहा है...</h6>
+            </div>
+            <div class="drawer-content p-3">
+                <div class="mb-3" style="cursor:pointer;" onclick="toggleMenu(false); badloTab('dashboard');"><i class="fa-solid fa-house me-2"></i><span>Dashboard</span></div>
+                <div class="mb-3" style="cursor:pointer;" onclick="toggleMenu(false); badloTab('namdanDetailsPage');"><i class="fa-solid fa-address-book me-2"></i><span>Namdan Details</span></div>
+                <div class="mb-3" style="cursor:pointer;" onclick="toggleMenu(false); badloTab('account');"><i class="fa-solid fa-user-gear me-2"></i><span>Settings</span></div>
+                <hr><div class="text-danger" style="cursor:pointer;" onclick="logoutApp()"><i class="fa-solid fa-right-from-bracket me-2"></i><span>Log Out</span></div>
+            </div>
+        </div>
+
+        <div id="loginSection" class="w-100 h-100 d-flex align-items-center justify-content-center" style="position: absolute; z-index: 50; background: var(--bg-color);">
+            <div id="loginPortal" class="login-card" style="display: block;">
+                <h2 class="login-main-title">LOGIN</h2>
+                <button type="button" onclick="loginWithGoogle()" class="btn-google"><img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/web-24dp/copy_of_24dp.png" alt="Google" width="20"> Google से साइनअप (Live)</button>
+                <button type="button" onclick="openLocalSignupForm()" class="btn-test-signup"><i class="fa-solid fa-mobile-screen-button text-success"></i> लोकल mobile टेस्टिंग (फ्री मोड)</button>
+                <div class="text-center text-muted small my-2">— या mobile नंबर से आएं —</div>
+                <div class="mb-3"><input type="number" id="phoneInput" class="form-control" placeholder="Mobile Number"></div>
+                <div class="toggle-container">
+                    <div id="tabPassword" class="toggle-tab active" onclick="chunoPassword()">Password</div>
+                    <div id="tabOTP" class="toggle-tab" onclick="chunoOTP()">OTP</div>
+                </div>
+                <div id="passwordArea">
+                    <div class="mb-3"><input type="password" id="passwordInput" class="form-control" placeholder="Password"></div>
+                    <button type="button" onclick="loginWithPassword()" class="btn-login">LOGIN</button>
+                </div>
+                <div id="otpArea" style="display: none;">
+                    <div class="mb-3"><input type="number" id="loginOtpInput" class="form-control" placeholder="Enter OTP"></div>
+                    <button type="button" onclick="alert('पासवर्ड मोड का उपयोग करें।')" class="btn-login">LOGIN WITH OTP</button>
+                </div>
+                <div id="errorBox" class="text-danger text-center fw-bold small mt-2"></div>
+            </div>
+
+            <div id="googleDetailsPortal" class="login-card" style="display: none;">
+                <h2 class="text-center text-primary fw-bold mb-3" style="font-size:1.4rem;">अपनी डिटेल्स पूरी करें</h2>
+                <div class="mb-2"><label class="small fw-bold">आपका नाम</label><input type="text" id="gNameInput" class="form-control" placeholder="Full Name"></div>
+                <div class="mb-2"><label class="small fw-bold">मोबाइल नंबर</label><input type="number" id="gPhoneInput" class="form-control" placeholder="Mobile Number"></div>
+                <div class="mb-2"><label class="small fw-bold">पासवर्ड बनाएं</label><input type="password" id="gPasswordInput" class="form-control" placeholder="Create Password"></div>
+                <div class="row g-2 mb-3">
+                    <div class="col-12"><label class="small fw-bold">जिला (District)</label><select id="gDistrictSelect" class="form-select"><option value="Betul">बैतुल (Betul)</option></select></div>
+                    <div class="col-12"><label class="small fw-bold">तहसील (Tehsil)</label><select id="gTehsilSelect" class="form-select"><option value="Bhainsdehi">भैंसदेही (Bhainsdehi)</option></select></div>
+                    <div class="col-12"><label class="small fw-bold">अपने गाँव का नाम लिखें</label><input type="text" id="gVillageInput" class="form-control" placeholder="अपने गाँव का नाम..."></div>
+                </div>
+                <div id="gErrorBox" class="text-danger text-center small mb-2 fw-bold"></div>
+                <input type="button" onclick="saveGoogleAccountDetails()" class="btn btn-success w-100 fw-bold p-2.5" value="रजिस्ट्रेशन पूरा करें ➡️">
+            </div>
+        </div>
+
+        <div id="appTopBar" class="top-bar" style="display: none;">
+            <i id="menuIconBtn" class="fa-solid fa-bars" onclick="toggleMenu(true)"></i>
+            <i id="backIconBtn" class="fa-solid fa-arrow-left" onclick="goBack()" style="display: none;"></i>
+            <h5 id="mainHeaderTitle">Dashboard</h5>
+            <div class="top-bar-right-controls">
+                <div id="topCounterBtn" class="topbar-counter-icon-btn" onclick="badloTab('counterScreen')"></div>
+                <div class="notif-btn-wrapper" onclick="badloTab('notifications')"><i class="fa-solid fa-bell"></i><div id="redDot" class="notif-badge" style="display:none;"></div></div>
+            </div>
+        </div>
+
+        <div id="appMainContent" class="main-content" style="display: none;">
+            
+            <div id="pageDashboard" class="page-section">
+                <div class="custom-card" onclick="badloTab('namdanDetailsPage')">
+                    <div class="card-left d-flex align-items-center"><div class="icon-box" style="background: #e0f2fe; color: #0d6efd;"><i class="fa-solid fa-address-book"></i></div><div class="ms-3"><h6 class="fw-bold m-0 fs-6">Namdan Details</h6></div></div><i class="fa-solid fa-chevron-right"></i>
+                </div>
+                <div class="custom-card" onclick="alert('सर्विस नंबर 2 चालू है')">
+                    <div class="card-left d-flex align-items-center"><div class="icon-box" style="background: #f0fdf4; color: #16a34a;"><i class="fa-solid fa-layer-group"></i></div><div class="ms-3"><h6 class="fw-bold m-0 fs-6">सर्विस नंबर 2</h6></div></div><i class="fa-solid fa-chevron-right"></i>
+                </div>
+            </div>
+
+            <div id="pageNamdanDetails" class="page-section">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-bold" id="namdanListScopeTitle">Namdan Details</span>
+                    <div>
+                        <button id="btnBulkImport" class="btn btn-warning btn-sm fw-bold me-1 text-dark" onclick="importPdfDemoData()" style="display:none;"><i class="fa-solid fa-file-import me-1"></i>डेटाबेस भरें</button>
+                        <button class="btn btn-success btn-sm fw-bold" onclick="openAddNamdanModal()"><i class="fa-solid fa-plus me-1"></i>जोड़ें</button>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <input type="text" id="namdanSearchInput" class="form-control form-control-sm" placeholder="नाम, फार्म नंबर, या गाँव से खोजें..." oninput="filterNamdanListOnScreen()">
+                </div>
+                
+                <div class="table-responsive-wrapper">
+                    <table class="namdan-table">
+                        <thead>
+                            <tr>
+                                <th>फार्म नं.</th>
+                                <th>नाम</th>
+                                <th>संबंध</th>
+                                <th>पिता/पति का नाम</th>
+                                <th>उम्र</th>
+                                <th>गाँव</th>
+                                <th>मोबाइल नंबर</th>
+                                <th>प्रथम नाम तिथि</th>
+                                <th>सत् नाम तिथि</th>
+                                <th>सारनाम तिथि</th>
+                                <th>सार शब्द तिथि</th>
+                                <th>ज़ोन</th>
+                                <th>सुचारु</th>
+                                <th>असुचारु</th>
+                            </tr>
+                        </thead>
+                        <tbody id="namdanTableBodyContainer">
+                            </tbody>
+                    </table>
+                </div>
+                <div id="noRecordsFoundMsg" class="text-center py-3 text-muted small fw-bold" style="display:none;">कोई रिकॉर्ड नहीं मिला</div>
+            </div>
+
+            <div id="pageNamdanViewCard" class="page-section">
+                <div class="details-card position-relative">
+                    <div class="d-flex gap-2 position-absolute" style="top: 15px; right: 15px; z-index: 10;">
+                        <button class="btn btn-primary btn-sm fw-bold" id="viewCardEditBtnIcon"><i class="fa-solid fa-pencil"></i> Edit</button>
+                    </div>
+
+                    <div class="text-center">
+                        <img id="vCardImage" class="view-card-img" src="" alt="फार्म फोटो">
+                        
+                        <div id="vCardPhotoActions" class="mb-3 d-flex justify-content-center gap-2" style="display:none;">
+                            <button class="btn btn-outline-primary btn-xs small px-2 py-0.5" onclick="triggerChangePhotoFromCard()"><i class="fa-solid fa-rotate"></i> फ़ोटो बदलें</button>
+                            <button class="btn btn-outline-danger btn-xs small px-2 py-0.5" onclick="deletePhotoFromCard()"><i class="fa-solid fa-trash-can"></i> फ़ोटो हटाएं</button>
+                        </div>
+
+                        <h4 id="vCardName" class="fw-bold text-primary mb-1">-</h4>
+                        <span id="vCardFormNo" class="badge bg-secondary mb-3">फार्म नं: -</span>
+                    </div>
+                    <div class="details-row"><span class="details-label">संबंध / Relation</span><span id="vCardRelation" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">पिता/पति का नाम</span><span id="vCardParent" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">उम्र / Age</span><span id="vCardAge" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">गाँव / Village</span><span id="vCardVillage" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">मोबाइल नंबर</span><span id="vCardMobile" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">प्रथम नाम तिथि</span><span id="vCardFirstDate" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">सत् नाम तिथि</span><span id="vCardSatDate" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">सारनाम तिथि</span><span id="vCardSaarDate" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">सार शब्द तिथि</span><span id="vCardSabdDate" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">ज़ोन / Zone</span><span id="vCardZone" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">सुचारु</span><span id="vCardSucharu" class="details-value">-</span></div>
+                    <div class="details-row"><span class="details-label">असुचारु</span><span id="vCardAsucharu" class="details-value">-</span></div>
+                </div>
+            </div>
+
+            <div id="pageCounterScreen" class="page-section text-center">
+                <div class="counter-ctrl-row">
+                    <div class="circle-icon-btn" onclick="resetCounter()"><i class="fa-solid fa-arrow-rotate-left"></i></div>
+                    <div id="counterDisplay" class="score-box">0</div>
+                    <div id="soundBtn" class="circle-icon-btn" onclick="toggleSound()"><i class="fa-solid fa-volume-high"></i></div>
+                </div>
+                <div class="god-poster-frame"><img src="guruji.jpg" alt="पोस्टर" onerror="this.src='poster.jpg';"></div>
+                <div class="text-center w-100 mt-2"><button class="btn-screenshot-counter" onclick="incrementCounter()">काउंटर</button></div>
+            </div>
+
+            <div id="pageBlank" class="page-section"><h6>Blank Page</h6></div>
+            
+            <div id="pageAccount" class="page-section">
+                <div class="text-center py-2"><i class="fa-solid fa-circle-user text-secondary mb-2" style="font-size: 3rem;"></i><h5 id="profileName" class="fw-bold m-0">-</h5></div>
+                <div class="details-card">
+                    <div class="d-flex justify-content-between align-items-center mb-2"><span class="fw-bold text-uppercase small text-muted">मेरी प्रोफ़ाइल डिटेल्स</span><button id="btnEditProfile" class="btn btn-outline-primary btn-sm fw-bold" onclick="toggleEditProfile()"><i class="fa-solid fa-user-pen me-1"></i>Edit</button></div>
+                    <div class="details-row"><span class="details-label">नाम (Name)</span><input type="text" id="editNameField" class="form-control form-control-sm w-50 text-end fw-bold" value="-" disabled style="background:transparent; border:none;"></div>
+                    <div class="details-row"><span class="details-label">मोबाइल नंबर</span><input type="number" id="editPhoneField" class="form-control form-control-sm w-50 text-end fw-bold" value="-" disabled style="background:transparent; border:none;"></div>
+                    <div class="details-row"><span class="details-label">गाँव (Village)</span><input type="text" id="editVillageField" class="form-control form-control-sm w-50 text-end fw-bold" value="-" disabled style="background:transparent; border:none;"></div>
+                    <button id="btnSaveProfile" class="btn btn-success btn-sm w-100 mt-3 fw-bold" style="display:none;" onclick="saveProfileChanges()">बदलाव सुरक्षित करें ✅</button>
+                </div>
+                <div class="setting-card"><div><i class="fa-solid fa-language text-primary me-2"></i><span class="fw-bold">भाषा / Language</span></div><select id="langSelect" class="form-select form-select-sm w-auto fw-bold" onchange="changeLanguage()"><option value="hi">हिन्दी (Hindi)</option><option value="en">English</option></select></div>
+                <div class="setting-card"><div><i class="fa-solid fa-moon text-warning me-2"></i><span class="fw-bold">डार्क मोड / Dark Theme</span></div><div class="form-check form-switch"><input class="form-check-switch form-check-input" type="checkbox" id="darkThemeSwitch" onchange="toggleDarkTheme()"></div></div>
+                <div class="setting-card text-danger" onclick="logoutApp()"><i class="fa-solid fa-right-from-bracket"></i><span class="fw-bold">लॉग आउट</span></div>
+            </div>
+            
+            <div id="pageNotifications" class="page-section"><div id="adminNotificationArea"></div></div>
+        </div>
+
+        <div id="appBottomBar" class="bottom-bar" style="display: none;">
+            <div id="tabDibba1" class="nav-dibba active-tab" onclick="badloTab('dashboard')"><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
+            <div id="tabDibba2" class="nav-dibba" onclick="badloTab('blank')"><i class="fa-solid fa-square-poll-horizontal"></i><span>Blank</span></div>
+            <div id="tabDibba3" class="nav-dibba" onclick="badloTab('account')"><i class="fa-solid fa-user"></i><span>Account</span></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="namdanEditModal" tabindex="-1" aria-hidden="true" style="z-index: 1055;">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 400px; margin: auto;">
+            <div class="modal-content" style="border-radius: 20px; background: var(--card-bg); color: var(--text-main);">
+                <div class="modal-header"><h5 class="modal-title fw-bold" id="modalFormTitle">विवरण सुधारें</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+                    <input type="hidden" id="modalRecordId">
+                    
+                    <div class="mb-3 text-center position-relative">
+                        <img id="mImagePreview" class="form-img-preview mx-auto" src="" alt="फार्म फोटो">
+                        <button type="button" id="btnDeleteFormImg" class="btn btn-danger btn-xs py-0.5 px-2 mt-1 mb-2" style="display:none;" onclick="removePhotoFromEditForm()"><i class="fa-solid fa-trash-can"></i> हटाएं</button>
+                        
+                        <label class="small text-primary fw-bold d-block mb-1">नामदान फार्म की फोटो अपलोड करें</label>
+                        <input type="file" id="mImageFileInput" class="form-control form-control-sm" accept="image/*" onchange="previewAndProcessImageFile(this)">
+                    </div>
+
+                    <div class="mb-2"><label class="small fw-bold">फार्म क्रमांक</label><input type="text" id="mFormNo" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">पूरा नाम</label><input type="text" id="mName" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">संबंध</label><input type="text" id="mRelation" class="form-control form-control-sm" placeholder="पुत्र, पुत्री, पत्नी..."></div>
+                    <div class="mb-2"><label class="small fw-bold">पिता/पति का नाम</label><input type="text" id="mParent" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">उम्र (Age)</label><input type="number" id="mAge" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">गाँव का नाम</label><input type="text" id="mVillage" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">मोबाइल नंबर</label><input type="number" id="mMobile" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">प्रथम नाम तिथि</label><input type="text" id="mFirstDate" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">सत् नाम तिथि</label><input type="text" id="mSatDate" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">सारनाम तिथि</label><input type="text" id="mSaarDate" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">सार शब्द तिथि</label><input type="text" id="mSabdDate" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">ज़ोन (Zone)</label><select id="mZone" class="form-select form-select-sm"><option value="भैंसदेही A">भैंसदेही A</option><option value="भैंसदेही B">भैंसदेही B</option></select></div>
+                    <div class="mb-2"><label class="small fw-bold">सुचारु</label><input type="text" id="mSucharu" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="small fw-bold">असुचारु</label><input type="text" id="mAsucharu" class="form-control form-control-sm"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">बंद करें</button><button type="button" class="btn btn-primary btn-sm" onclick="submitNamdanForm()">सुरक्षित करें 💾</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAhqawZSn_AzkZWQY7Y6nVZEAWlTZuCMwQ",
+            authDomain: "bhainsdehi--app2.firebaseapp.com",
+            projectId: "bhainsdehi--app2",
+            storageBucket: "bhainsdehi--app2.firebasestorage.app",
+            messagingSenderId: "309887874308",
+            appId: "1:309887874308:web:78907f59b293d646170c51"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const provider = new firebase.auth.GoogleAuthProvider();
+
+        let loggedInUserEmail = "localtestuser@gmail.com";
+        let currentUserMobile = ""; 
+        let rawNamdanList = []; 
+        let count = 0, isSoundOn = true;
+        let namdanModalObj = null;
+        let liveSnapshotUnsubscribe = null; 
+        let globalBase64ImageStr = ""; 
+        let currentViewingId = ""; // Track current active view item id
+
+        function openLocalSignupForm() {
+            document.getElementById("loginPortal").style.display = "none";
+            document.getElementById("googleDetailsPortal").style.display = "block";
+        }
+
+        function loginWithGoogle() {
+            auth.signInWithRedirect(provider).catch((e) => alert("Error: " + e.message));
+        }
+
+        auth.getRedirectResult().then(async (result) => {
+            if (result && result.user) {
+                loggedInUserEmail = result.user.email;
+                const snap = await db.collection("users").where("email", "==", loggedInUserEmail).get();
+                if (!snap.empty) {
+                    const userData = snap.docs[0].data();
+                    currentUserMobile = snap.docs[0].id;
+                    if (!userData.approved) { alert("❌ अकाउंट पेंडिंग है!"); return; }
+                    enterAppDashboard(userData);
+                } else {
+                    document.getElementById("loginPortal").style.display = "none";
+                    document.getElementById("googleDetailsPortal").style.display = "block";
+                    document.getElementById("gNameInput").value = result.user.displayName || "";
+                }
+            }
+        });
+
+        async function saveGoogleAccountDetails() {
+            const name = document.getElementById("gNameInput").value.trim();
+            const mobile = document.getElementById("gPhoneInput").value.trim();
+            const password = document.getElementById("gPasswordInput").value.trim();
+            const village = document.getElementById("gVillageInput").value.trim();
+
+            if (!name || !mobile || !password || !village) { alert("सभी जानकारी भरें!"); return; }
+
+            try {
+                await db.collection("users").doc(mobile).set({
+                    name: name, mobile: mobile, password: password,
+                    district: "Betul", tehsil: "Bhainsdehi", village: village, approved: false, email: loggedInUserEmail
+                });
+                alert("🎉 रजिस्ट्रेशन सफल! एडमिन के अप्रूव करते ही चालू हो जाएगा।");
+                location.reload();
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        async function loginWithPassword() {
+            const mobile = document.getElementById("phoneInput").value.trim();
+            const pass = document.getElementById("passwordInput").value.trim();
+            if (!mobile || !pass) { alert("नंबर और पासवर्ड भरें!"); return; }
+
+            try {
+                const snap = await db.collection("users").doc(mobile).get();
+                if (snap.exists && snap.data().password === pass) {
+                    currentUserMobile = mobile;
+                    enterAppDashboard(snap.data());
+                } else { document.getElementById("errorBox").innerText = "❌ गलत नंबर या पासवर्ड!"; }
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        function enterAppDashboard(userData) {
+            document.getElementById("loginSection").style.setProperty("display", "none", "important");
+            document.getElementById("appTopBar").style.display = "flex"; 
+            document.getElementById("appMainContent").style.display = "block"; 
+            document.getElementById("appBottomBar").style.display = "flex";
+            
+            document.getElementById("drawerUserName").innerText = userData.name;
+            document.getElementById("profileName").innerText = userData.name;
+            
+            document.getElementById("editNameField").value = userData.name;
+            document.getElementById("editPhoneField").value = userData.mobile;
+            document.getElementById("editVillageField").value = userData.village;
+            
+            if (userData.mobile === "9179206981") { 
+                fetchPendingUsers(); 
+                document.getElementById("btnBulkImport").style.display = "inline-block";
+            }
+            
+            namdanModalObj = new bootstrap.Modal(document.getElementById('namdanEditModal'));
+            
+            if(liveSnapshotUnsubscribe) liveSnapshotUnsubscribe();
+            loadNamdanDatabaseLive();
+            
+            badloTab('dashboard');
+        }
+
+        // 🎯 LIVE DATA REALTIME VIEW CONNECTOR
+        async function loadNamdanDatabaseLive() {
+            const scopeTitle = document.getElementById("namdanListScopeTitle");
+            try {
+                let queryRef = db.collection("namdan_details");
+
+                if (currentUserMobile === "9179206981") {
+                    scopeTitle.innerText = "👑 कुल सूची (Admin View)";
+                } else if (currentUserMobile === "7441102092") {
+                    scopeTitle.innerText = "📍 भैंसदेही ज़ोन A सूची";
+                    queryRef = queryRef.where("zone", "==", "भैंसदेही A");
+                } else if (currentUserMobile === "8815704996") {
+                    scopeTitle.innerText = "📍 भैंसदेही ज़ोन B सूची";
+                    queryRef = queryRef.where("zone", "==", "भैंसदेही B");
+                } else {
+                    scopeTitle.innerText = "👤 आपके मोबाइल से जुड़े नाम";
+                    queryRef = queryRef.where("mobile", "==", currentUserMobile);
+                }
+
+                liveSnapshotUnsubscribe = queryRef.onSnapshot((snapshot) => {
+                    rawNamdanList = []; 
+                    snapshot.forEach((doc) => {
+                        let data = doc.data();
+                        data.id = doc.id;
+                        rawNamdanList.push(data);
+                    });
+                    renderNamdanTableRows(rawNamdanList);
+                    
+                    // Live auto refresh screen state card if active
+                    if(document.getElementById("pageNamdanViewCard").className.includes("active-page") && currentViewingId !== "") {
+                        openDetailedProfileCardView(currentViewingId);
+                    }
+                });
+            } catch (e) { console.log(e.message); }
+        }
+
+        // 🔄 SMART ANTI-DUPLICATION SCREEN SHIELD
+        function renderNamdanTableRows(list) {
+            const container = document.getElementById("namdanTableBodyContainer");
+            const noRecords = document.getElementById("noRecordsFoundMsg");
+            
+            container.innerHTML = ""; 
+
+            const seenFormNumbers = new Set();
+            const uniqueList = [];
+
+            list.forEach(item => {
+                if (item.form_number && item.form_number !== '-') {
+                    if (seenFormNumbers.has(item.form_number)) {
+                        return; 
+                    }
+                    seenFormNumbers.add(item.form_number);
+                }
+                uniqueList.push(item);
+            });
+
+            if (uniqueList.length === 0) {
+                noRecords.style.display = "block";
+                return;
+            } else {
+                noRecords.style.display = "none";
+            }
+
+            uniqueList.forEach((item) => {
+                container.innerHTML += `
+                    <tr style="cursor:pointer;" onclick="openDetailedProfileCardView('${item.id}')">
+                        <td>${item.form_number || '-'}</td>
+                        <td><strong>${item.name || '-'}</strong></td>
+                        <td>${item.relation_status || '-'}</td>
+                        <td>${item.parent_name || '-'}</td>
+                        <td>${item.age || '-'}</td>
+                        <td>${item.village || '-'}</td>
+                        <td>${item.mobile || '-'}</td>
+                        <td>${item.first_mantra_date || '-'}</td>
+                        <td>${item.sat_naam_date || '-'}</td>
+                        <td>${item.saar_naam_date || '-'}</td>
+                        <td>${item.saar_sabd_date || '-'}</td>
+                        <td>${item.zone || '-'}</td>
+                        <td>${item.sucharu || '-'}</td>
+                        <td>${item.asucharu || '-'}</td>
+                    </tr>`;
+            });
+        }
+
+        function filterNamdanListOnScreen() {
+            const val = document.getElementById("namdanSearchInput").value.toLowerCase().trim();
+            const filtered = rawNamdanList.filter(item => 
+                (item.name && item.name.toLowerCase().includes(val)) || 
+                (item.form_number && item.form_number.includes(val)) ||
+                (item.village && item.village.toLowerCase().includes(val))
+            );
+            renderNamdanTableRows(filtered); 
+        }
+
+        // 📄 OPEN DETAILED PROFILE VIEW CARD WITH PHOTO AND MANAGEMENT UTILITIES
+        function openDetailedProfileCardView(id) {
+            currentViewingId = id;
+            const record = rawNamdanList.find(item => item.id === id);
+            if (!record) return;
+
+            document.getElementById("vCardName").innerText = record.name || '-';
+            document.getElementById("vCardFormNo").innerText = `फार्म नं: ${record.form_number || '-'}`;
+            document.getElementById("vCardRelation").innerText = record.relation_status || '-';
+            document.getElementById("vCardParent").innerText = record.parent_name || '-';
+            document.getElementById("vCardAge").innerText = record.age || '-';
+            document.getElementById("vCardVillage").innerText = record.village || '-';
+            document.getElementById("vCardMobile").innerText = record.mobile || '-';
+            document.getElementById("vCardFirstDate").innerText = record.first_mantra_date || '-';
+            document.getElementById("vCardSatDate").innerText = record.sat_naam_date || '-';
+            document.getElementById("vCardSaarDate").innerText = record.saar_naam_date || '-';
+            document.getElementById("vCardSabdDate").innerText = record.saar_sabd_date || '-';
+            document.getElementById("vCardZone").innerText = record.zone || '-';
+            document.getElementById("vCardSucharu").innerText = record.sucharu || '-';
+            document.getElementById("vCardAsucharu").innerText = record.asucharu || '-';
+
+            const cardImg = document.getElementById("vCardImage");
+            const actionRow = document.getElementById("vCardPhotoActions");
+
+            if (record.image_url && record.image_url.trim() !== "") {
+                cardImg.src = record.image_url;
+                cardImg.style.display = "block";
+                actionRow.style.setProperty("display", "flex", "important"); // Show actions layout
+            } else {
+                cardImg.src = "";
+                cardImg.style.display = "none";
+                actionRow.style.setProperty("display", "none", "important"); // Hide options
+            }
+
+            document.getElementById("viewCardEditBtnIcon").onclick = function() {
+                openEditNamdanModal(record.id);
+            };
+
+            badloTab('namdanViewCardPage');
+        }
+
+        // 🔄 TRIGGER ACTION OPTIONS FROM OUTSIDE ACTIONS 
+        function triggerChangePhotoFromCard() {
+            if(currentViewingId !== "") {
+                openEditNamdanModal(currentViewingId);
+            }
+        }
+
+        async function deletePhotoFromCard() {
+            if(currentViewingId === "") return;
+            if(confirm("क्या आप इस सदस्य की नामदान फ़ोटो डिलीट करना चाहते हैं?")) {
+                try {
+                    await db.collection("namdan_details").doc(currentViewingId).update({ image_url: "" });
+                    alert("🗑️ फ़ोटो सफलतापूर्वक हटा दी गई!");
+                } catch(e) { alert("Error: " + e.message); }
+            }
+        }
+
+        // 🖼️ FILE READER IMAGE COMPONENT
+        function previewAndProcessImageFile(input) {
+            const file = input.files[0];
+            const preview = document.getElementById("mImagePreview");
+            const delBtn = document.getElementById("btnDeleteFormImg");
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    globalBase64ImageStr = e.target.result; 
+                    preview.src = globalBase64ImageStr;
+                    preview.style.display = "block";
+                    delBtn.style.display = "inline-block";
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 🗑️ Remove Photo temporary state from form inside
+        function removePhotoFromEditForm() {
+            globalBase64ImageStr = "";
+            document.getElementById("mImagePreview").src = "";
+            document.getElementById("mImagePreview").style.display = "none";
+            document.getElementById("btnDeleteFormImg").style.display = "none";
+            document.getElementById("mImageFileInput").value = "";
+        }
+
+        // ➕ Open Blank Add Modal
+        function openAddNamdanModal() {
+            if(!namdanModalObj) return;
+            document.getElementById("modalFormTitle").innerText = "🆕 नया नामदान विवरण जोड़ें";
+            document.getElementById("modalRecordId").value = "";
+            
+            removePhotoFromEditForm(); // Completely purge photo dynamic layout states
+
+            document.getElementById("mFormNo").value = "";
+            document.getElementById("mName").value = "";
+            document.getElementById("mRelation").value = "";
+            document.getElementById("mParent").value = "";
+            document.getElementById("mAge").value = "";
+            document.getElementById("mVillage").value = "";
+            document.getElementById("mMobile").value = currentUserMobile; 
+            document.getElementById("mFirstDate").value = "-";
+            document.getElementById("mSatDate").value = "-";
+            document.getElementById("mSaarDate").value = "-";
+            document.getElementById("mSabdDate").value = "-";
+            document.getElementById("mZone").value = "भैंसदेही A";
+            document.getElementById("mSucharu").value = "-";
+            document.getElementById("mAsucharu").value = "-";
+            namdanModalObj.show();
+        }
+
+        // ✏️ Open Filled Edit Modal from custom actions trigger
+        function openEditNamdanModal(id) {
+            if(!namdanModalObj) return;
+            const record = rawNamdanList.find(item => item.id === id);
+            if (!record) return;
+
+            document.getElementById("modalFormTitle").innerText = "✏️ विवरण संपादित करें";
+            document.getElementById("modalRecordId").value = record.id;
+            
+            document.getElementById("mImageFileInput").value = "";
+            if(record.image_url && record.image_url.trim() !== "") {
+                globalBase64ImageStr = record.image_url;
+                document.getElementById("mImagePreview").src = record.image_url;
+                document.getElementById("mImagePreview").style.display = "block";
+                document.getElementById("btnDeleteFormImg").style.display = "inline-block";
+            } else {
+                globalBase64ImageStr = "";
+                document.getElementById("mImagePreview").src = "";
+                document.getElementById("mImagePreview").style.display = "none";
+                document.getElementById("btnDeleteFormImg").style.display = "none";
+            }
+
+            document.getElementById("mFormNo").value = record.form_number || "";
+            document.getElementById("mName").value = record.name || "";
+            document.getElementById("mRelation").value = record.relation_status || "";
+            document.getElementById("mParent").value = record.parent_name || "";
+            document.getElementById("mAge").value = record.age || "";
+            document.getElementById("mVillage").value = record.village || "";
+            document.getElementById("mMobile").value = record.mobile || "";
+            document.getElementById("mFirstDate").value = record.first_mantra_date || "-";
+            document.getElementById("mSatDate").value = record.sat_naam_date || "-";
+            document.getElementById("mSaarDate").value = record.saar_naam_date || "-";
+            document.getElementById("mSabdDate").value = record.saar_sabd_date || "-";
+            document.getElementById("mZone").value = record.zone || "भैंसदेही A";
+            document.getElementById("mSucharu").value = record.sucharu || "-";
+            document.getElementById("mAsucharu").value = record.asucharu || "-";
+            namdanModalObj.show();
+        }
+
+        async function submitNamdanForm() {
+            const id = document.getElementById("modalRecordId").value;
+            const payload = {
+                image_url: globalBase64ImageStr, 
+                form_number: document.getElementById("mFormNo").value.trim(),
+                name: document.getElementById("mName").value.trim(),
+                relation_status: document.getElementById("mRelation").value.trim(),
+                parent_name: document.getElementById("mParent").value.trim(),
+                age: document.getElementById("mAge").value.trim(),
+                village: document.getElementById("mVillage").value.trim(),
+                mobile: document.getElementById("mMobile").value.trim(),
+                first_mantra_date: document.getElementById("mFirstDate").value.trim(),
+                sat_naam_date: document.getElementById("mSatDate").value.trim(),
+                saar_naam_date: document.getElementById("mSaarDate").value.trim(),
+                saar_sabd_date: document.getElementById("mSabdDate").value.trim(),
+                zone: document.getElementById("mZone").value,
+                sucharu: document.getElementById("mSucharu").value.trim(),
+                asucharu: document.getElementById("mAsucharu").value.trim()
+            };
+
+            if (!payload.name || !payload.mobile) { alert("नाम और मोबाइल नंबर लिखना अनिवार्य है!"); return; }
+
+            try {
+                if (id) {
+                    await db.collection("namdan_details").doc(id).update(payload);
+                    alert("✅ विवरण और फ़ोटो सफलतापूर्वक अपडेट हो गया!");
+                    openDetailedProfileCardView(id); 
+                } else {
+                    await db.collection("namdan_details").add(payload);
+                    alert("🎉 नया नामदान और फ़ोटो सफलतापूर्वक दर्ज हो गया!");
+                }
+                namdanModalObj.hide();
+            } catch (e) { alert("सेव करने में समस्या: " + e.message); }
+        }
+
+        // 🔄 SMART SINGLE AUTO INJECT DATA PACK (SERVER SHIELD)
+        async function importPdfDemoData() {
+            const cleanSheetData = [
+                { form_number: "636642", name: "पुनित दास", relation_status: "पुत्र", parent_name: "सुधाकर दास", age: "16", village: "बासनेर कलां", mobile: "9179206981", first_mantra_date: "2020-06-20", sat_naam_date: "20/102020", saar_naam_date: "-", saar_sabd_date: "-", zone: "भैंसदेही A", sucharu: "सचचारु", asucharu: "-", image_url: "" },
+                { form_number: "636643", name: "भामिनी दासी", relation_status: "पुत्री", parent_name: "सुधाकर ऊ", age: "18", village: "बासनेर कलां", mobile: "9179206981", first_mantra_date: "2020-06-20", sat_naam_date: "2020-10-20", saar_naam_date: "-", saar_sabd_date: "-", zone: "भैंसदेही A", sucharu: "-", asucharu: "-", image_url: "" },
+                { form_number: "636644", name: "रागिनी दासी", relation_status: "पुत्री", parent_name: "सुधाकर दास", age: "14", village: "बासनेर कलां", mobile: "9179206981", first_mantra_date: "2020-06-20", sat_naam_date: "2020-10-10", saar_naam_date: "-", saar_sabd_date: "-", zone: "भैंसदेही A", sucharu: "-", asucharu: "-", image_url: "" },
+                { form_number: "10230", name: "सुधाकर दास", relation_status: "पुत्र", parent_name: "मारोतराव जी", age: "49", village: "बासनेर कलां", mobile: "9179206981", first_mantra_date: "2012-09-14", sat_naam_date: "2013-01-11", saar_naam_date: "2019-09-20", saar_sabd_date: "-", zone: "All", sucharu: "-", asucharu: "-", image_url: "" },
+                { form_number: "10287", name: "लता दासी", relation_status: "पत्नी", parent_name: "सुधाकर दास", age: "42", village: "बासनेर कलां", mobile: "9179206981", first_mantra_date: "2013-04-26", sat_naam_date: "2013-11-29", saar_naam_date: "2019-09-20", saar_sabd_date: "-", zone: "भैंसदेही A", sucharu: "-", asucharu: "-", image_url: "" }
+            ];
+
+            alert("⏳ Duplication चेक करके साफ़ डेटा क्लाउड डेटाबेस में सेव हो रहा है...");
+            try {
+                let addedCount = 0;
+                for (let item of cleanSheetData) {
+                    const existingSnap = await db.collection("namdan_details").where("form_number", "==", item.form_number).get();
+                    if(existingSnap.empty) {
+                        await db.collection("namdan_details").add(item);
+                        addedCount++;
+                    }
+                }
+                alert(`🚀 डेटाबेस लाइव अपडेट हो गया! ${addedCount} नए नाम बिना डुप्लिकेशन के क्लाउड पर जुड़ गए हैं।`);
+                document.getElementById("btnBulkImport").style.display = "none";
+            } catch (e) { alert("Error: " + e.message); }
+        }
+
+        let isEditMode = false;
+        function toggleEditProfile() {
+            isEditMode = !isEditMode;
+            const btn = document.getElementById("btnEditProfile");
+            const saveBtn = document.getElementById("btnSaveProfile");
+            document.getElementById("editNameField").disabled = !isEditMode;
+            document.getElementById("editVillageField").disabled = !isEditMode;
+            if (isEditMode) {
+                btn.innerText = "Cancel"; btn.className = "btn btn-danger btn-sm"; saveBtn.style.display = "block";
+            } else {
+                btn.innerText = "Edit"; btn.className = "btn btn-outline-primary btn-sm"; saveBtn.style.display = "none";
+            }
+        }
+        async function saveProfileChanges() {
+            try {
+                await db.collection("users").doc(currentUserMobile).update({
+                    name: document.getElementById("editNameField").value.trim(),
+                    village: document.getElementById("editVillageField").value.trim()
+                });
+                alert("✅ प्रोफाइल अपडेट हुई!"); toggleEditProfile(); location.reload();
+            } catch (e) { alert(e.message); }
+        }
+
+        function toggleDarkTheme() {
+            document.body.classList.toggle("dark-mode-active", document.getElementById("darkThemeSwitch").checked);
+        }
+        function changeLanguage() {
+            const isEn = document.getElementById("langSelect").value === "en";
+            document.getElementById("mainHeaderTitle").innerText = isEn ? "Dashboard" : "डैशबोर्ड";
+        }
+        function incrementCounter() { count++; document.getElementById("counterDisplay").innerText = count; if (isSoundOn && navigator.vibrate) navigator.vibrate(45); }
+        function resetCounter() { if (confirm("क्या आप काउंटर 0 करना चाहते हैं?")) { count = 0; document.getElementById("counterDisplay").innerText = "0"; } }
+        function toggleSound() { isSoundOn = !isSoundOn; document.getElementById("soundBtn").innerHTML = isSoundOn ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark text-danger"></i>'; }
+
+        async function fetchPendingUsers() {
+            const area = document.getElementById("adminNotificationArea");
+            const querySnapshot = await db.collection("users").where("approved", "==", false).get();
+            if (querySnapshot.empty) {
+                area.innerHTML = '<p class="text-muted small fw-bold">कोई नया नोटिफिकेशन नहीं है।</p>';
+                document.getElementById("redDot").style.display = "none"; return;
+            }
+            document.getElementById("redDot").style.display = "block";
+            area.innerHTML = '<h6 class="fw-bold mb-3">पेंडिंग अकाउंट रिक्वेस्ट:</h6>';
+            querySnapshot.forEach((docSnap) => {
+                const req = docSnap.data();
+                area.innerHTML += `
+                    <div class="notif-card">
+                        <div class="fw-bold">${req.name}</div>
+                        <div class="small text-secondary">${req.mobile} | ${req.village}</div>
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-success btn-sm w-50" onclick="actionOnUser('${docSnap.id}', true)">Approve</button>
+                            <button class="btn btn-danger btn-sm w-50" onclick="actionOnUser('${docSnap.id}', false)">Reject</button>
+                        </div>
+                    </div>`;
+            });
+        }
+        async function actionOnUser(docId, status) {
+            if (status) { await db.collection("users").doc(docId).update({ approved: true }); }
+            else { await db.collection("users").doc(docId).delete(); }
+            fetchPendingUsers();
+        }
+    </script>
+
+    <script>
+        function logoutApp() { location.reload(); }
+        function chunoPassword() { document.getElementById("tabPassword").className="toggle-tab active"; document.getElementById("passwordArea").style.setProperty("display", "block"); document.getElementById("otpArea").style.setProperty("display", "none"); }
+        function chunoOTP() { document.getElementById("tabPassword").className="toggle-tab"; document.getElementById("passwordArea").style.setProperty("display", "none"); document.getElementById("otpArea").style.setProperty("display", "block"); }
+        function toggleMenu(o) { const m = document.getElementById("sideMenu"); const ov = document.getElementById("menuOverlay"); if(o){ m.classList.add("open"); m.style.display="flex"; ov.classList.add("show"); }else{ m.classList.remove("open"); ov.classList.remove("show"); } }
+
+        function badloTab(tabName) {
+            ['pageDashboard', 'pageBlank', 'pageAccount', 'pageNotifications', 'pageCounterScreen', 'pageNamdanDetails', 'pageNamdanViewCard'].forEach(s => document.getElementById(s).className = "page-section");
+            document.getElementById('tabDibba1').className = "nav-dibba"; document.getElementById('tabDibba2').className = "nav-dibba"; document.getElementById('tabDibba3').className = "nav-dibba";
+            document.getElementById("menuIconBtn").style.display = "block"; document.getElementById("backIconBtn").style.display = "none";
+
+            if(tabName === 'dashboard') { document.getElementById('pageDashboard').className = "page-section active-page"; document.getElementById('tabDibba1').className = "nav-dibba active-tab"; document.getElementById('mainHeaderTitle').innerText = "Dashboard"; currentViewingId = ""; }
+            else if(tabName === 'blank') { document.getElementById('pageBlank').className = "page-section active-page"; document.getElementById('tabDibba2').className = "nav-dibba active-tab"; document.getElementById('mainHeaderTitle').innerText = "Blank Page"; currentViewingId = ""; }
+            else if(tabName === 'account') { document.getElementById('pageAccount').className = "page-section active-page"; document.getElementById('tabDibba3').className = "nav-dibba active-tab"; document.getElementById('mainHeaderTitle').innerText = "Account Settings"; currentViewingId = ""; }
+            else if(tabName === 'counterScreen') { document.getElementById('pageCounterScreen').className = "page-section active-page"; document.getElementById('mainHeaderTitle').innerText = "जाप काउंटर"; document.getElementById("menuIconBtn").style.display = "none"; document.getElementById("backIconBtn").style.display = "block"; currentViewingId = ""; }
+            else if(tabName === 'namdanDetailsPage') { document.getElementById('pageNamdanDetails').className = "page-section active-page"; document.getElementById('mainHeaderTitle').innerText = "Namdan Details"; document.getElementById("menuIconBtn").style.display = "none"; document.getElementById("backIconBtn").style.display = "block"; currentViewingId = ""; }
+            else if(tabName === 'namdanViewCardPage') { document.getElementById('pageNamdanViewCard').className = "page-section active-page"; document.getElementById('mainHeaderTitle').innerText = "Namdan Full View"; document.getElementById("menuIconBtn").style.display = "none"; document.getElementById("backIconBtn").style.display = "block"; }
+            else if(tabName === 'notifications') { 
+                document.getElementById('pageNotifications').className = "page-section active-page"; document.getElementById('mainHeaderTitle').innerText = "Notifications"; 
+                document.getElementById("menuIconBtn").style.display = "none"; document.getElementById("backIconBtn").style.display = "block"; currentViewingId = "";
+                if(typeof fetchPendingUsers === 'function') { fetchPendingUsers(); }
+            }
+        }
+        
+        function goBack() { 
+            if(document.getElementById('pageNamdanViewCard').className.includes('active-page')) { 
+                badloTab('namdanDetailsPage'); 
+            } else { 
+                badloTab('dashboard'); 
+            } 
+        }
+        setTimeout(() => { document.getElementById("splashScreen").style.display = "none"; }, 2500);
+    </script>
+</body>
+</html>
